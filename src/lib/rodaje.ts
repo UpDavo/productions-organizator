@@ -48,7 +48,7 @@ export const SPEAKER: Record<Speaker, { label: string; person: boolean }> = {
   VO: { label: "Voz en off", person: true },
 };
 
-/** Paleta de grupos (se asigna en orden de aparición). */
+/** Paleta de grupos: un color fijo por set de personas. */
 const GROUP_COLORS = [
   { bar: "bg-rose-700/80" },
   { bar: "bg-sky-700/80" },
@@ -58,8 +58,20 @@ const GROUP_COLORS = [
   { bar: "bg-teal-700/80" },
 ];
 
+/** Mismos colores que <PersonBadge />: Hombre azul, Mujer rosa, pareja verde azulado… */
+const SET_COLORS: Record<string, (typeof GROUP_COLORS)[number]> = {
+  hombre: { bar: "bg-sky-700/80" },
+  mujer: { bar: "bg-pink-700/80" },
+  "hombre + mujer": { bar: "bg-teal-700/80" },
+  "modelo 1 + modelo 2": { bar: "bg-violet-700/80" },
+  "voz en off": { bar: "bg-amber-700/80" },
+};
+
 export interface Group {
+  /** Único por tramo. */
   key: string;
+  /** Set de personas ("Hombre + Mujer"); igual en todos los tramos con las mismas personas. */
+  set: string;
   /** "Hombre + Mujer", "Mujer"… o "Reels" si no hay personas. */
   label: string;
   color: (typeof GROUP_COLORS)[number];
@@ -74,24 +86,32 @@ export interface Reel extends ReelData {
 
 const groupKey = (r: ReelData) => (r.personas?.length ? r.personas.join(" + ") : "");
 
-/** Reels agrupados por personas (en orden de primera aparición), respetando el orden dentro de cada grupo. */
+/**
+ * Respeta el orden de la producción tal cual. Los reels seguidos con las mismas personas
+ * forman un grupo en la línea de tiempo (el mismo set de personas puede aparecer en varios tramos).
+ */
 function build(): { reels: Reel[]; groups: Group[] } {
   const groups: Group[] = [];
-  const byKey = new Map<string, ReelData[]>();
+  const reels: Reel[] = [];
+  const colorOf = new Map<string, (typeof GROUP_COLORS)[number]>();
+  let prev: string | null = null;
   for (const r of PRODUCCION.reels) {
     const k = groupKey(r);
-    if (!byKey.has(k)) {
-      byKey.set(k, []);
-      groups.push({ key: k, label: k || "Reels", color: GROUP_COLORS[groups.length % GROUP_COLORS.length] });
+    if (k !== prev) {
+      if (!colorOf.has(k)) colorOf.set(k, SET_COLORS[k.toLowerCase()] ?? GROUP_COLORS[colorOf.size % GROUP_COLORS.length]);
+      groups.push({ key: `${groups.length}:${k}`, set: k, label: k || "Reels", color: colorOf.get(k)! });
+      prev = k;
     }
-    byKey.get(k)!.push(r);
+    const g = groups[groups.length - 1];
+    reels.push({ ...r, num: r.numero ?? reels.length + 1, index: reels.length, group: g });
   }
-  const reels: Reel[] = [];
-  for (const g of groups) for (const r of byKey.get(g.key)!) reels.push({ ...r, num: r.numero ?? reels.length + 1, index: reels.length, group: g });
   return { reels, groups };
 }
 
 export const { reels: REELS, groups: GROUPS } = build();
+
+/** Sets de personas únicos (para la leyenda y las prendas), en orden de aparición. */
+export const SETS = [...new Map(GROUPS.map((g) => [g.set, g])).values()];
 export const LAST = REELS.length - 1;
 
 /** Nombre corto del reel: "Reel 3". */

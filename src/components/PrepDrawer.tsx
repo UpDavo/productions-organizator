@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import { GROUPS, REELS, isGarment } from "@/lib/rodaje";
+import { REELS, SETS, isGarment } from "@/lib/rodaje";
 import { Drawer } from "./Drawer";
 
 interface PrepDrawerProps {
@@ -13,9 +13,9 @@ interface PrepDrawerProps {
 
 /** Prendas a preparar por grupo, con foto y check de "lista en set". */
 export function PrepDrawer({ open, prep, onToggle, onClose }: PrepDrawerProps) {
-  const groups = GROUPS.map((g) => {
+  const groups = SETS.map((g) => {
     const map = new Map<string, { foto?: string; reels: Set<number> }>();
-    for (const r of REELS.filter((x) => x.group.key === g.key))
+    for (const r of REELS.filter((x) => x.group.set === g.set))
       for (const l of r.looks)
         for (const [, items] of l.w)
           for (const p of items) {
@@ -34,13 +34,13 @@ export function PrepDrawer({ open, prep, onToggle, onClose }: PrepDrawerProps) {
   return (
     <Drawer open={open} onClose={onClose} title="Prendas" subtitle={`${ready}/${total} listas en set`}>
       {groups.map(({ g, items }) => (
-        <section key={g.key} className="mt-4">
+        <section key={g.set} className="mt-4">
           <h3 className="sticky top-0 z-10 bg-[#1c1c1f] px-2 py-2 text-[12px] font-bold tracking-[0.16em] text-white/45 uppercase">
             {g.label} <span className="font-light">({items.length})</span>
           </h3>
           <ul className="flex flex-col gap-1">
             {items.map(([x, { foto, reels }]) => {
-              const key = `${g.key}|${x}`;
+              const key = `${g.set}|${x}`;
               const on = !!prep[key];
               return (
                 <li key={key}>
