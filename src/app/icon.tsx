@@ -1,0 +1,11 @@
+import { ImageResponse } from "next/og";
+
+export const dynamic = "force-static";
+import { AppIcon } from "@/lib/app-icon";
+
+export const size = { width: 512, height: 512 };
+export const contentType = "image/png";
+
+export default function Icon() {
+  return new ImageResponse(<AppIcon size={512} />, size);
+}
