@@ -119,7 +119,7 @@ export function RodajePath() {
   const people = reel.personas?.length ? reel.personas : null;
 
   return (
-    <div className="flex h-dvh flex-col gap-4 overflow-hidden px-4 pt-[max(env(safe-area-inset-top),12px)] pb-[max(env(safe-area-inset-bottom),12px)] select-none md:px-6">
+    <div className="flex h-dvh flex-col gap-3 overflow-hidden px-3 pt-[max(env(safe-area-inset-top),10px)] pb-[max(env(safe-area-inset-bottom),10px)] select-none md:gap-4 md:px-6">
       <h1 className="sr-only">{TITLE}</h1>
 
       <Timeline index={index} done={done} onJump={go} />
@@ -129,10 +129,10 @@ export function RodajePath() {
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => (start.current = null)}
-          className="flex min-h-0 touch-pan-y flex-col rounded-[28px] border border-white/10 bg-neutral-900/60 p-6"
+          className="flex min-h-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900/60 p-4 md:overflow-hidden md:rounded-[28px] md:p-6"
         >
-          <div key={index} className={cn("flex min-h-0 flex-1 flex-col gap-4", dir > 0 ? "cue-in-next" : "cue-in-prev")}>
-            <div className="flex items-start gap-6">
+          <div key={index} className={cn("flex flex-col gap-4 md:min-h-0 md:flex-1", dir > 0 ? "cue-in-next" : "cue-in-prev")}>
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap gap-2">
                   {people ? (
@@ -141,9 +141,9 @@ export function RodajePath() {
                     <span className="text-[13px] font-bold tracking-[0.14em] text-white/45 uppercase">{reelLabel(reel)}</span>
                   )}
                 </div>
-                <h2 className="mt-2 text-4xl leading-tight font-bold tracking-tight text-balance lg:text-5xl">{reel.titulo}</h2>
+                <h2 className="mt-2 text-[28px] leading-tight font-bold tracking-tight text-balance md:text-4xl lg:text-5xl">{reel.titulo}</h2>
               </div>
-              <div className="flex shrink-0 items-center gap-5">
+              <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
                 {status.state === "progress" && (
                   <span className={cn("text-[13px] font-bold tracking-[0.12em] uppercase tabular-nums", STATE_STYLE.progress.text)}>
                     En proceso {status.recorded}/{status.total}
@@ -190,7 +190,7 @@ export function RodajePath() {
               </p>
             )}
 
-            <div className="flex min-h-0 flex-col gap-8 overflow-y-auto overscroll-contain border-t border-white/10 pt-5 select-text">
+            <div className="flex flex-col gap-8 border-t border-white/10 pt-5 select-text md:min-h-0 md:overflow-y-auto md:overscroll-contain">
               {(reel.desc || reel.edicion) && (
                 <div className="flex flex-col gap-1.5 text-[15px] leading-relaxed font-light text-white/60">
                   {reel.desc && <p>{reel.desc}</p>}
@@ -222,29 +222,32 @@ export function RodajePath() {
         </aside>
       </main>
 
-      <footer className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
-        <p className="shrink-0 px-2 text-[15px] whitespace-nowrap tabular-nums">
-          <b className="text-2xl font-bold">{recorded}</b>
-          <span className="font-light text-white/45"> / {REELS.length} grabados</span>
-        </p>
-
-        <div className="order-first flex w-full items-center justify-end gap-2 overflow-x-auto lg:order-none lg:ml-auto lg:w-auto">
-          <button type="button" onClick={() => setPanel("ref")} className={chip("h-14 lg:hidden")}>
+      <footer className="flex flex-wrap items-center gap-2 md:gap-3 lg:flex-nowrap">
+        <div className="flex w-full items-center gap-1 overflow-x-auto lg:contents">
+          <p className="shrink-0 pr-2 text-sm whitespace-nowrap tabular-nums md:px-2 md:text-[15px]">
+            <b className="text-xl font-bold md:text-2xl">{recorded}</b>
+            <span className="font-light text-white/45">
+              {" "}/ {REELS.length}<span className="hidden md:inline"> grabados</span>
+            </span>
+          </p>
+          <div className="ml-auto flex items-center gap-1 md:gap-2 lg:ml-auto">
+          <button type="button" onClick={() => setPanel("ref")} className={chip("lg:hidden")}>
             Referencia
           </button>
-          <button type="button" onClick={() => setPanel("prep")} className={chip("h-14")}>
+          <button type="button" onClick={() => setPanel("prep")} className={chip()}>
             Prendas
           </button>
-          <button type="button" onClick={() => setPanel("notes")} className={chip("h-14")}>
+          <button type="button" onClick={() => setPanel("notes")} className={chip()}>
             Notas
             {Object.keys(notes).length > 0 && <span className="font-light text-white/45 tabular-nums">{Object.keys(notes).length}</span>}
           </button>
-          <button type="button" onClick={() => setPanel("export")} className={chip("h-14")}>
+          <button type="button" onClick={() => setPanel("export")} className={chip()}>
             Exportar
           </button>
-          <button type="button" onClick={() => setPanel("order")} className={chip("h-14")}>
+          <button type="button" onClick={() => setPanel("order")} className={chip()}>
             Orden
           </button>
+          </div>
         </div>
 
         <button
@@ -252,7 +255,7 @@ export function RodajePath() {
           onClick={goPrev}
           disabled={index === 0}
           aria-label="Reel anterior"
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/10 bg-neutral-800/70 active:scale-95 disabled:opacity-30"
+          className="flex size-14 shrink-0 items-center justify-center rounded-full border border-white/10 bg-neutral-800/70 active:scale-95 disabled:opacity-30 md:size-16"
         >
           <ChevronLeft className="size-8" />
         </button>
@@ -260,7 +263,7 @@ export function RodajePath() {
           type="button"
           onClick={goNext}
           disabled={index === LAST}
-          className="flex h-16 flex-1 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-8 text-xl font-black text-neutral-900 transition-transform active:scale-95 disabled:opacity-30 lg:w-[340px] lg:flex-none"
+          className="flex h-14 flex-1 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-8 text-lg font-black md:h-16 md:text-xl text-neutral-900 transition-transform active:scale-95 disabled:opacity-30 lg:w-[340px] lg:flex-none"
         >
           {index === LAST ? "Fin del rodaje" : "Siguiente"}
           {index !== LAST && <ChevronRight className="size-7" />}
@@ -307,7 +310,7 @@ function LookBlock({
   const when = formatStamp(recordedAt);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="text-[12px] font-bold tracking-[0.18em] text-white/35 uppercase tabular-nums">
           Escena {n} <span className="font-light">de {total}</span>
         </p>
@@ -334,10 +337,10 @@ function LookBlock({
                     {p.foto && (
                       <button type="button" onClick={() => onZoom(p)} className="shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.foto} alt={p.nombre} loading="lazy" className="h-24 w-[72px] rounded-xl object-cover" />
+                        <img src={p.foto} alt={p.nombre} loading="lazy" className="h-20 w-[60px] rounded-xl object-cover md:h-24 md:w-[72px]" />
                       </button>
                     )}
-                    <span className={cn("text-xl leading-snug lg:text-2xl", isGarment(p.nombre) ? "font-semibold text-white" : "font-light text-white/40")}>
+                    <span className={cn("text-lg leading-snug md:text-xl lg:text-2xl", isGarment(p.nombre) ? "font-semibold text-white" : "font-light text-white/40")}>
                       {p.nombre}
                     </span>
                   </li>
@@ -358,7 +361,7 @@ function LookBlock({
                 ) : (
                   <p className={cn("text-[12px] font-bold tracking-[0.14em] uppercase", s === "ACC" ? "text-white/35" : "text-white")}>{SPEAKER[s].label}</p>
                 )}
-                <p className={cn("mt-1.5 leading-snug", s === "ACC" ? "text-lg font-light text-white/50 italic" : "text-2xl font-medium lg:text-[28px]")}>{text}</p>
+                <p className={cn("mt-1.5 leading-snug", s === "ACC" ? "text-lg font-light text-white/50 italic" : "text-xl font-medium md:text-2xl lg:text-[28px]")}>{text}</p>
               </li>
             ))}
           </ul>
@@ -371,7 +374,7 @@ function LookBlock({
 
 function chip(className?: string) {
   return cn(
-    "flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white",
+    "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white md:h-14 md:gap-2 md:px-4 md:text-[15px]",
     className,
   );
 }
