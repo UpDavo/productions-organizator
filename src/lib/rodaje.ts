@@ -16,6 +16,8 @@ export interface Look {
 }
 export interface ReelData {
   id: string;
+  /** Número visible (ej. el del Canva). Si falta, se numera por posición. */
+  numero?: number;
   titulo: string;
   /** Quién está en set. Define el grupo en la línea de tiempo. */
   personas?: string[];
@@ -64,7 +66,7 @@ export interface Group {
 }
 
 export interface Reel extends ReelData {
-  /** Número en orden de rodaje (1…N). */
+  /** Número visible: `numero` del reel o su posición (1…N). */
   num: number;
   index: number;
   group: Group;
@@ -85,7 +87,7 @@ function build(): { reels: Reel[]; groups: Group[] } {
     byKey.get(k)!.push(r);
   }
   const reels: Reel[] = [];
-  for (const g of groups) for (const r of byKey.get(g.key)!) reels.push({ ...r, num: reels.length + 1, index: reels.length, group: g });
+  for (const g of groups) for (const r of byKey.get(g.key)!) reels.push({ ...r, num: r.numero ?? reels.length + 1, index: reels.length, group: g });
   return { reels, groups };
 }
 
