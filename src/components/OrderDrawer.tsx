@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
-import { GROUPS, REELS } from "@/lib/rodaje";
+import { GROUPS, REELS, STATE_STYLE, reelStatus } from "@/lib/rodaje";
 import { notesOf } from "@/lib/store";
 import { Drawer } from "./Drawer";
 
@@ -22,7 +22,7 @@ export function OrderDrawer({ open, index, done, notes, onClose, onJump }: Order
     if (open) currentRef.current?.scrollIntoView({ block: "center" });
   }, [open]);
 
-  const recorded = REELS.filter((r) => done[r.id]).length;
+  const recorded = REELS.filter((r) => reelStatus(r, done).state === "done").length;
 
   return (
     <Drawer open={open} onClose={onClose} title="Orden de rodaje" subtitle={`${recorded}/${REELS.length} reels grabados`}>
@@ -33,6 +33,7 @@ export function OrderDrawer({ open, index, done, notes, onClose, onJump }: Order
             {REELS.filter((r) => r.group.key === g.key).map((r) => {
               const active = r.index === index;
               const n = notesOf(notes, r.id);
+              const st = reelStatus(r, done);
               return (
                 <li key={r.id}>
                   <button
@@ -45,7 +46,7 @@ export function OrderDrawer({ open, index, done, notes, onClose, onJump }: Order
                     className={cn(
                       "flex w-full items-baseline gap-3 rounded-xl px-3 py-2.5 text-left",
                       active ? "bg-white text-neutral-900" : "hover:bg-white/5",
-                      done[r.id] && !active && "text-white/40",
+                      st.state === "done" && !active && "text-white/40",
                     )}
                   >
                     <span className="w-6 shrink-0 text-sm font-light tabular-nums opacity-60">{r.num}</span>
@@ -53,8 +54,9 @@ export function OrderDrawer({ open, index, done, notes, onClose, onJump }: Order
                       <span className="truncate text-[15px] font-semibold">{r.titulo}</span>
                       {n.length > 0 && <span className="truncate text-xs font-light opacity-70">{n.join(" · ")}</span>}
                     </span>
-                    <span className={cn("shrink-0 text-[11px] font-bold tracking-wide uppercase", done[r.id] ? "text-emerald-400" : "text-white/25")}>
-                      {done[r.id] ? "Grabado" : "Pendiente"}
+                    <span className={cn("shrink-0 text-[11px] font-bold tracking-wide uppercase tabular-nums", STATE_STYLE[st.state].text)}>
+                      {STATE_STYLE[st.state].label}
+                      {st.state === "progress" && ` ${st.recorded}/${st.total}`}
                     </span>
                   </button>
                 </li>

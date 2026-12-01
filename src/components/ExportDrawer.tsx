@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { REELS, reelLabel } from "@/lib/rodaje";
+import { REELS, STATE_STYLE, formatStamp, reelLabel, reelStatus, sceneKey } from "@/lib/rodaje";
 import { notesOf, type StrMap } from "@/lib/store";
 import { Drawer } from "./Drawer";
 
@@ -39,9 +39,14 @@ export function ExportDrawer({ open, data, onRestore, onClose }: ExportDrawerPro
       reel: reelLabel(r),
       titulo: r.titulo,
       prendas: r.looks
-        .map((l, i) => `Outfit ${i + 1}: ` + l.w.map(([w, it]) => `${w}: ${it.map((p) => p.nombre).join(" + ")}`).join(" / "))
+        .map((l, i) => `Escena ${i + 1}: ` + l.w.map(([w, it]) => `${w}: ${it.map((p) => p.nombre).join(" + ")}`).join(" / "))
         .join(" | "),
-      grabado: data.done[r.id] ? "SI" : "NO",
+      estado: STATE_STYLE[reelStatus(r, data.done).state].label,
+      escenas: `${reelStatus(r, data.done).recorded}/${r.looks.length}`,
+      grabadas: r.looks
+        .map((_, i) => data.done[sceneKey(r, i)] && `Escena ${i + 1}: ${formatStamp(data.done[sceneKey(r, i)]) || "sí"}`)
+        .filter(Boolean)
+        .join(" | "),
       nota_1: notesOf(data.notes, r.id)[0] ?? "",
       nota_2: notesOf(data.notes, r.id)[1] ?? "",
       nota_3: notesOf(data.notes, r.id)[2] ?? "",
@@ -85,7 +90,7 @@ export function ExportDrawer({ open, data, onRestore, onClose }: ExportDrawerPro
       </p>
       <div className="flex flex-col gap-2">
         <button type="button" onClick={csv} className={btn}>
-          Descargar CSV <span className="font-light text-white/50">reel · prendas · grabado · notas</span>
+          Descargar CSV <span className="font-light text-white/50">reel · escenas · estado · notas</span>
         </button>
         <button type="button" onClick={copy} className={btn}>Copiar resumen de notas</button>
         <button type="button" onClick={() => download(`rodaje-navidad_respaldo_${stamp()}.json`, JSON.stringify(data, null, 2), "application/json")} className={btn}>

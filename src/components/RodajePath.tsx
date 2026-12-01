@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { usePersisted } from "@/lib/persisted";
-import { LAST, REELS, SPEAKER, TITLE, isGarment, reelLabel, type Look, type Prenda } from "@/lib/rodaje";
+import { LAST, REELS, SPEAKER, STATE_STYLE, TITLE, formatStamp, isGarment, reelLabel, reelStatus, sceneKey, type Look, type Prenda } from "@/lib/rodaje";
 import { MAX_NOTES, notesOf, useDone, useNotes, usePrep } from "@/lib/store";
 import { Drawer } from "./Drawer";
 import { ExportDrawer, type Backup } from "./ExportDrawer";
@@ -27,8 +27,9 @@ export function RodajePath() {
 
   const index = Math.min(Math.max(0, Number.isFinite(stored) ? stored : 0), LAST);
   const reel = REELS[index];
-  const isDone = !!done[reel.id];
-  const recorded = REELS.filter((r) => done[r.id]).length;
+  const status = reelStatus(reel, done);
+  const isDone = status.state === "done";
+  const recorded = REELS.filter((r) => reelStatus(r, done).state === "done").length;
   const reelNotes = notesOf(notes, reel.id);
 
   const [dir, setDir] = useState(1);
@@ -42,7 +43,13 @@ export function RodajePath() {
   );
   const goNext = useCallback(() => go(index + 1), [go, index]);
   const goPrev = useCallback(() => go(index - 1), [go, index]);
-  const toggleDone = useCallback(() => setDone(reel.id, isDone ? "" : "1"), [setDone, reel.id, isDone]);
+  /** Marca o desmarca todas las escenas del reel. */
+  const toggleDone = useCallback(() => {
+    const now = new Date().toISOString();
+    // Al marcar todo, conserva la fecha de las escenas que ya estaban grabadas.
+    reel.looks.forEach((_, i) => setDone(sceneKey(reel, i), isDone ? "" : done[sceneKey(reel, i)] || now));
+  }, [setDone, reel, isDone, done]);
+  const toggleScene = (i: number) => setDone(sceneKey(reel, i), done[sceneKey(reel, i)] ? "" : new Date().toISOString());
 
   /** Agrega (i = undefined) o edita la nota i de un reel. Vacía = borrar. */
   const editNote = (id: string = reel.id, i?: number) => {
@@ -137,6 +144,11 @@ export function RodajePath() {
                 <h2 className="mt-2 text-4xl leading-tight font-bold tracking-tight text-balance lg:text-5xl">{reel.titulo}</h2>
               </div>
               <div className="flex shrink-0 items-center gap-5">
+                {status.state === "progress" && (
+                  <span className={cn("text-[13px] font-bold tracking-[0.12em] uppercase tabular-nums", STATE_STYLE.progress.text)}>
+                    En proceso {status.recorded}/{status.total}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={toggleDone}
@@ -145,7 +157,7 @@ export function RodajePath() {
                     isDone ? "bg-emerald-400 text-neutral-900" : "border border-white/25 text-white",
                   )}
                 >
-                  {isDone ? "Grabado" : "Marcar grabado"}
+                  {isDone ? "Grabado" : reel.looks.length > 1 ? "Marcar todo grabado" : "Marcar grabado"}
                 </button>
                 {reelNotes.length < MAX_NOTES && (
                   <button
@@ -191,7 +203,15 @@ export function RodajePath() {
               )}
 
               {reel.looks.map((look, i) => (
-                <LookBlock key={i} look={look} n={i + 1} total={reel.looks.length} onZoom={setZoom} />
+                <LookBlock
+                  key={i}
+                  look={look}
+                  n={i + 1}
+                  total={reel.looks.length}
+                  recordedAt={done[sceneKey(reel, i)]}
+                  onToggle={() => toggleScene(i)}
+                  onZoom={setZoom}
+                />
               ))}
             </div>
           </div>
@@ -266,15 +286,43 @@ export function RodajePath() {
   );
 }
 
-/** Un outfit del reel: vestuario (con fotos) y guion. */
-function LookBlock({ look, n, total, onZoom }: { look: Look; n: number; total: number; onZoom: (p: Prenda) => void }) {
+/** Una escena del reel: check de grabado, vestuario (con fotos) y guion. */
+function LookBlock({
+  look,
+  n,
+  total,
+  recordedAt,
+  onToggle,
+  onZoom,
+}: {
+  look: Look;
+  n: number;
+  total: number;
+  /** Valor guardado (fecha ISO) si la escena está grabada. */
+  recordedAt?: string;
+  onToggle: () => void;
+  onZoom: (p: Prenda) => void;
+}) {
+  const recorded = !!recordedAt;
+  const when = formatStamp(recordedAt);
   return (
     <div className="flex flex-col gap-4">
-      {total > 1 && (
+      <div className="flex items-center gap-4">
         <p className="text-[12px] font-bold tracking-[0.18em] text-white/35 uppercase tabular-nums">
-          Outfit {n} <span className="font-light">de {total}</span>
+          Escena {n} <span className="font-light">de {total}</span>
         </p>
-      )}
+        <button
+          type="button"
+          onClick={onToggle}
+          className={cn(
+            "rounded-full px-3.5 py-1 text-[13px] font-bold tracking-wide transition-transform active:scale-95",
+            recorded ? "bg-emerald-400 text-neutral-900" : "border border-white/20 text-white/60 hover:text-white",
+          )}
+        >
+          {recorded ? "Grabada" : "Marcar grabada"}
+        </button>
+        {when && <span className="text-[13px] font-light text-white/50 tabular-nums">{when}</span>}
+      </div>
       <div className="grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-4">
           {look.w.map(([who, items]) => (

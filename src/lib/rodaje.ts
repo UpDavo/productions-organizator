@@ -114,6 +114,40 @@ export const { reels: REELS, groups: GROUPS } = build();
 export const SETS = [...new Map(GROUPS.map((g) => [g.set, g])).values()];
 export const LAST = REELS.length - 1;
 
+/** Clave de storage de una escena del reel. */
+export const sceneKey = (r: { id: string }, i: number) => `${r.id}#${i}`;
+
+export type ReelState = "pending" | "progress" | "done";
+
+/** Estado del reel según sus escenas grabadas: rojo (pendiente), amarillo (en proceso), verde (completo). */
+export function reelStatus(r: ReelData, done: Record<string, string>) {
+  const total = r.looks.length;
+  const recorded = r.looks.filter((_, i) => done[sceneKey(r, i)]).length;
+  const state: ReelState = recorded === 0 ? "pending" : recorded === total ? "done" : "progress";
+  return { recorded, total, state };
+}
+
+export const STATE_STYLE: Record<ReelState, { label: string; dot: string; text: string }> = {
+  pending: { label: "Pendiente", dot: "bg-red-500", text: "text-red-400" },
+  progress: { label: "En proceso", dot: "bg-yellow-400", text: "text-yellow-300" },
+  done: { label: "Grabado", dot: "bg-emerald-400", text: "text-emerald-400" },
+};
+
+/** "1 dic, 14:32" en hora de Ecuador (America/Guayaquil) a partir del valor guardado (fecha ISO). Vacío si no es fecha. */
+export function formatStamp(v?: string) {
+  if (!v) return "";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("es-EC", {
+    timeZone: "America/Guayaquil",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
 /** Nombre corto del reel: "Reel 3". */
 export const reelLabel = (r: Reel) => `Reel ${r.num}`;
 

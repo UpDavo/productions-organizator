@@ -37,9 +37,9 @@ export function usePersistedMap(key: string) {
   return { map, set, replaceAll };
 }
 
-/** Reels grabados: clave = id del reel, valor "1". */
+/** Escenas grabadas: clave = "idReel#n" (n desde 0), valor = fecha ISO de cuándo se marcó. */
 export function useDone() {
-  const { map, set, replaceAll } = usePersistedMap("rp:reel-done");
+  const { map, set, replaceAll } = usePersistedMap("rp:scene-done");
   return { done: map, setDone: set, replaceDone: replaceAll };
 }
 
