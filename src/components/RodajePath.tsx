@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { usePersisted } from "@/lib/persisted";
-import { LAST, REELS, SPEAKER, STATE_STYLE, TITLE, formatStamp, isGarment, reelLabel, reelStatus, sceneKey, type Look, type Prenda } from "@/lib/rodaje";
-import { MAX_NOTES, notesOf, useDone, useNotes, usePrep } from "@/lib/store";
+import { LAST, REELS, SPEAKER, STATE_STYLE, TITLE, formatStamp, isGarment, reelLabel, reelStatus, sceneKey, type Line, type Look, type Prenda } from "@/lib/rodaje";
+import { MAX_NOTES, commentsOf, notesOf, scriptOf, useComments, useDone, useNotes, usePrep, useScripts } from "@/lib/store";
 import { Drawer } from "./Drawer";
 import { ExportDrawer, type Backup } from "./ExportDrawer";
 import { NotesDrawer } from "./NotesDrawer";
@@ -12,6 +12,7 @@ import { OrderDrawer } from "./OrderDrawer";
 import { PersonBadge } from "./PersonBadge";
 import { PrepDrawer } from "./PrepDrawer";
 import { Reference } from "./Reference";
+import { SceneComments, ScriptEditor } from "./SceneEdit";
 import { Timeline } from "./Timeline";
 import { ChevronLeft, ChevronRight } from "./icons";
 
@@ -24,6 +25,8 @@ export function RodajePath() {
   const { done, setDone, replaceDone } = useDone();
   const { notes, setNotes, replaceNotes } = useNotes();
   const { prep, setPrep, replacePrep } = usePrep();
+  const { scripts, setScript, replaceScripts } = useScripts();
+  const { comments, setComments, replaceComments } = useComments();
 
   const index = Math.min(Math.max(0, Number.isFinite(stored) ? stored : 0), LAST);
   const reel = REELS[index];
@@ -75,7 +78,7 @@ export function RodajePath() {
         return;
       }
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (t && (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (["ArrowRight", "PageDown"].includes(e.key)) {
         e.preventDefault();
         goNext();
@@ -95,6 +98,8 @@ export function RodajePath() {
   // Deslizar = adelante/atrás (tocar no avanza: el guion se lee y se desplaza).
   const start = useRef<{ x: number; y: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
+    // Seleccionar texto en un campo no debe cambiar de reel.
+    if ((e.target as HTMLElement).closest("textarea, select")) return;
     start.current = { x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: React.PointerEvent) => {
@@ -108,11 +113,13 @@ export function RodajePath() {
     }
   };
 
-  const backup: Backup = { done, notes, prep };
+  const backup: Backup = { done, notes, prep, scripts, comments };
   const restore = (b: Backup) => {
     replaceDone(b.done);
     replaceNotes(b.notes);
     replacePrep(b.prep);
+    replaceScripts(b.scripts);
+    replaceComments(b.comments);
   };
 
   const refs = reel.referencias ?? [];
@@ -210,6 +217,10 @@ export function RodajePath() {
                   total={reel.looks.length}
                   recordedAt={done[sceneKey(reel, i)]}
                   onToggle={() => toggleScene(i)}
+                  script={scriptOf(scripts, sceneKey(reel, i))}
+                  onScript={(lines) => setScript(sceneKey(reel, i), lines, look.l)}
+                  comments={commentsOf(comments, sceneKey(reel, i))}
+                  onComments={(list) => setComments(sceneKey(reel, i), list)}
                   onZoom={setZoom}
                 />
               ))}
@@ -289,13 +300,17 @@ export function RodajePath() {
   );
 }
 
-/** Una escena del reel: check de grabado, vestuario (con fotos) y guion. */
+/** Una escena del reel: check de grabado, vestuario (con fotos), guion editable y comentarios. */
 function LookBlock({
   look,
   n,
   total,
   recordedAt,
   onToggle,
+  script,
+  onScript,
+  comments,
+  onComments,
   onZoom,
 }: {
   look: Look;
@@ -304,10 +319,22 @@ function LookBlock({
   /** Valor guardado (fecha ISO) si la escena está grabada. */
   recordedAt?: string;
   onToggle: () => void;
+  /** Guion editado, o null si sigue el original. */
+  script: Line[] | null;
+  onScript: (lines: Line[]) => void;
+  comments: string[];
+  onComments: (list: string[]) => void;
   onZoom: (p: Prenda) => void;
 }) {
   const recorded = !!recordedAt;
   const when = formatStamp(recordedAt);
+  const [editing, setEditing] = useState(false);
+  const lines = script ?? look.l;
+  const visible = lines.filter(([, t]) => t.trim());
+  const toggleEditing = () => {
+    if (editing && visible.length !== lines.length) onScript(visible);
+    setEditing(!editing);
+  };
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -325,6 +352,27 @@ function LookBlock({
           {recorded ? "Grabada" : "Marcar grabada"}
         </button>
         {when && <span className="text-[13px] font-light text-white/50 tabular-nums">{when}</span>}
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+          {script && <span className="font-bold tracking-wide text-sky-300">Guion editado</span>}
+          {script && editing && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(`¿Volver al guion original de la escena ${n}? Se pierden los cambios.`)) onScript(look.l);
+              }}
+              className="text-red-300"
+            >
+              Restaurar original
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleEditing}
+            className={cn("rounded-full px-3.5 py-1 font-bold tracking-wide", editing ? "bg-white text-neutral-900" : "border border-white/20 text-white/60 hover:text-white")}
+          >
+            {editing ? "Listo" : "Editar guion"}
+          </button>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-4">
@@ -350,23 +398,26 @@ function LookBlock({
           ))}
         </div>
 
-        {look.l.length === 0 ? (
+        {editing ? (
+          <ScriptEditor lines={lines} onChange={onScript} />
+        ) : visible.length === 0 ? (
           <p className="text-2xl font-light text-white/40">Sin diálogo en este outfit.</p>
         ) : (
           <ul className="flex flex-col gap-4">
-            {look.l.map(([s, text], i) => (
+            {visible.map(([s, text], i) => (
               <li key={i}>
                 {SPEAKER[s].person ? (
                   <PersonBadge who={SPEAKER[s].label} size="sm" />
                 ) : (
                   <p className={cn("text-[12px] font-bold tracking-[0.14em] uppercase", s === "ACC" ? "text-white/35" : "text-white")}>{SPEAKER[s].label}</p>
                 )}
-                <p className={cn("mt-1.5 leading-snug", s === "ACC" ? "text-lg font-light text-white/50 italic" : "text-xl font-medium md:text-2xl lg:text-[28px]")}>{text}</p>
+                <p className={cn("mt-1.5 leading-snug whitespace-pre-wrap", s === "ACC" ? "text-lg font-light text-white/50 italic" : "text-xl font-medium md:text-2xl lg:text-[28px]")}>{text}</p>
               </li>
             ))}
           </ul>
         )}
       </div>
+      <SceneComments comments={comments} onChange={onComments} />
       {n < total && <div className="mt-2 border-t border-white/10" />}
     </div>
   );

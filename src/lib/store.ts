@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { usePersisted } from "./persisted";
+import { SPEAKER, type Line } from "./rodaje";
 
 export type StrMap = Record<string, string>;
 
@@ -66,6 +67,46 @@ export function useNotes() {
     [set],
   );
   return { notes: map, setNotes, replaceNotes: replaceAll };
+}
+
+/** Guion editado de una escena (clave = "idReel#n"), o null si sigue el original. */
+export function scriptOf(map: StrMap, key: string): Line[] | null {
+  try {
+    const v = JSON.parse(map[key] ?? "null");
+    return Array.isArray(v) ? v.filter((x) => Array.isArray(x) && Object.hasOwn(SPEAKER, x[0]) && typeof x[1] === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Guiones editados por escena: solo se guardan las escenas que difieren del original. */
+export function useScripts() {
+  const { map, set, replaceAll } = usePersistedMap("rp:scene-script");
+  const setScript = useCallback(
+    (key: string, lines: Line[], original: Line[]) => {
+      const json = JSON.stringify(lines);
+      set(key, json === JSON.stringify(original) ? "" : json);
+    },
+    [set],
+  );
+  return { scripts: map, setScript, replaceScripts: replaceAll };
+}
+
+/** Comentarios de una escena. Incluye el que quedó vacío mientras se escribe. */
+export function commentsOf(map: StrMap, key: string): string[] {
+  try {
+    const v = JSON.parse(map[key] ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Comentarios por escena (clave = "idReel#n"). */
+export function useComments() {
+  const { map, set, replaceAll } = usePersistedMap("rp:scene-comments");
+  const setComments = useCallback((key: string, list: string[]) => set(key, list.length ? JSON.stringify(list) : ""), [set]);
+  return { comments: map, setComments, replaceComments: replaceAll };
 }
 
 /** Prendas listas en set: clave = "grupo|prenda". */

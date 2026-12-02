@@ -16,9 +16,11 @@ En Safari: Compartir → "Agregar a pantalla de inicio".
 
 - **Siguiente** / deslizar ← → / teclado o clicker (→ espacio AvPág, ← RePág). **G** marca grabado.
 - **Marcar grabado** y **Agregar nota** (hasta 3 por reel: nombres de clips y apuntes).
+- **Editar guion** (por escena): cambia, agrega o quita líneas; se guarda al escribir y se puede restaurar el original.
+- **Agregar comentario** (por escena): sin límite; vacío se borra.
 - **Orden**: reels agrupados por personas; tocar salta.
 - **Prendas**: lista de vestuario a preparar por grupo, con foto y check.
-- **Notas**: todas las notas por reel. **Exportar**: CSV con notas y nombres, respaldo JSON e importar.
+- **Notas**: todas las notas por reel. **Exportar**: CSV con guion, comentarios y notas, respaldo JSON e importar.
 - Todo se guarda en este dispositivo (localStorage). Descargar respaldo al terminar cada bloque.
 
 ## Cargar otra producción
